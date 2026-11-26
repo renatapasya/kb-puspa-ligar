@@ -1,0 +1,55 @@
+import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import { moddatetime } from '@electric-sql/pglite/contrib/moddatetime';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const db=new PGlite({extensions:{pg_trgm,moddatetime,btree_gist}});
+await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema storage;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id integer generated always as identity,name text,bucket_id text);`);
+for(const n of (await fs.readdir(new URL('../supabase/migrations/',import.meta.url))).filter(n=>n.endsWith('.sql')).sort())await db.exec(await fs.readFile(new URL('../supabase/migrations/'+n,import.meta.url),'utf8'));
+await db.exec(`insert into users(nama_lengkap,email,no_hp,password,peran) values ('Admin Fiktif','admin@example.test','08123456789','hash','admin'),('Wali Fiktif','wali@example.test','08123456789','hash','orang_tua'),('Wali Lain','lain@example.test','08123456789','hash','orang_tua'),('Kepala Fiktif','kepala@example.test','08123456789','hash','kepala_sekolah');
+insert into periode_pendaftaran(tahun_ajaran,tanggal_mulai,tanggal_akhir,id_pembuat) values('2026/2027',current_date-1,current_date+20,1);`);
+let count=0;const pass=n=>{count++;console.log('PASS',n);};
+async function deny(name,fn){await assert.rejects(fn);pass(name);}
+const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003'];
+const reserve=(user,id,kind)=>db.query("select reserve_document_upload($1,$2,$3,'contoh.jpg','image/jpeg',100) path",[user,id,kind]);
+await deny('Kepala tidak boleh unggah',()=>reserve(4,ids[0],'pas_foto'));
+for(const [i,kind]of ['kartu_keluarga','akta_kelahiran','pas_foto'].entries()){
+ const path=(await reserve(2,ids[i],kind)).rows[0].path;
+ assert.match(path,/^unggahan\/2\/[^/]+\.jpg$/);pass('nama berkas aman '+kind);
+ if(i===0){assert.equal((await db.query('select complete_document_upload(2,$1) ok',[ids[i]])).rows[0].ok,false);pass('berkas belum ada ditolak');}
+ await db.query("insert into storage.objects(name,bucket_id)values($1,'berkas-privat')",[path]);
+ assert.equal((await db.query('select complete_document_upload(2,$1) ok',[ids[i]])).rows[0].ok,true);pass('unggahan siap '+kind);
+}
+assert.equal((await db.query('select count(*)::int n from pendaftaran')).rows[0].n,0);pass('belum ada draf pendaftaran');
+const child={nama_lengkap:'Anak Fiktif',nik:'0123456789012345',tempat_lahir:'Kota Uji',tanggal_lahir:'2021-02-20',jenis_kelamin:'L',alamat:'Alamat Fiktif'};
+const parent={nama_ayah:'Ayah Fiktif',nama_ibu:'Ibu Fiktif',no_hp:'08123456789',pekerjaan_ayah:'',pekerjaan_ibu:''};
+const send=(actor=2,documents=ids,consent=true,kid=child)=>db.query('select submit_with_uploads($1,1,$2,$3,$4,$5) id',[actor,JSON.stringify(kid),JSON.stringify(parent),documents,consent]);
+await deny('IDOR unggahan',()=>send(3));
+await deny('persetujuan server wajib',()=>send(2,ids,false));
+await deny('dokumen duplikat',()=>send(2,[ids[0],ids[0],ids[2]]));
+await db.exec('update periode_pendaftaran set tanggal_akhir=current_date-1,tanggal_mulai=current_date-2');
+await deny('periode tutup saat kirim',()=>send());
+await db.exec('update periode_pendaftaran set tanggal_akhir=current_date+20,tanggal_mulai=current_date-1');
+const id=(await send()).rows[0].id;pass('kirim atomik dengan unggahan');
+assert.equal((await send()).rows[0].id,id);pass('retry idempotent');
+assert.equal((await db.query('select count(*)::int n from pendaftaran')).rows[0].n,1);pass('maksimal satu pendaftaran');
+assert.equal((await db.query('select count(*)::int n from data_orang_tua')).rows[0].n,1);pass('satu data orang tua');
+assert.equal((await db.query('select count(*)::int n from dokumen_pendaftaran')).rows[0].n,3);pass('tiga dokumen terkait');
+assert.equal((await db.query("select count(*)::int n from app_private.upload_intents where keadaan='consumed'")).rows[0].n,3);pass('unggahan ditandai terpakai');
+assert.equal((await db.query('select * from cancel_document_upload(2,$1)',[ids[0]])).rows.length,0);pass('cleanup tidak menyentuh dokumen terkirim');
+await deny('pakai ulang dokumen anak lain ditolak',()=>send(2,ids,true,{...child,nik:'1111111111111111'}));
+const stale='00000000-0000-4000-8000-000000000004';const path=(await reserve(2,stale,'pas_foto')).rows[0].path;
+await db.query("update app_private.upload_intents set expires_at=now()-interval '1 second' where id=$1",[stale]);
+assert.equal((await db.query('select * from cancel_document_upload(3,null)')).rows.length,0);pass('cleanup terisolasi akun');
+assert.equal((await db.query('select * from cancel_document_upload(2,null)')).rows.length,1);pass('unggahan kedaluwarsa dapat dibersihkan');
+await db.query("insert into storage.objects(name,bucket_id)values($1,'berkas-privat')",[path]);
+await db.query('select finish_document_cleanup(2,$1)',[[stale]]);
+assert.equal((await db.query('select count(*)::int n from app_private.upload_intents where id=$1',[stale])).rows[0].n,1);pass('cleanup menunggu berkas fisik hilang');
+await db.query('delete from storage.objects where name=$1',[path]);await db.query('select finish_document_cleanup(2,$1)',[[stale]]);
+assert.equal((await db.query('select count(*)::int n from app_private.upload_intents where id=$1',[stale])).rows[0].n,0);pass('metadata sementara dibersihkan setelah berkas');
+await deny('anon tidak dapat reserve',()=>db.exec("set role anon;select reserve_document_upload(2,'00000000-0000-4000-8000-000000000005','pas_foto','contoh.jpg','image/jpeg',100)"));
+await db.exec('reset role');
+console.log('TOTAL',count,'uji SQL unggahan lulus');await db.close();
