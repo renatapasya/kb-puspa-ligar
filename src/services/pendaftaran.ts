@@ -2,7 +2,7 @@ import "server-only";
 import { database } from "@/lib/supabase";
 import type { SessionUser } from "@/types/domain";
 import type { RegistrationRow, ParentRow, DocumentRow, HistoryRow } from "@/types/pendaftaran";
-export const registrationColumns = "id_pendaftaran,no_pendaftaran,id_user,id_periode,nama_lengkap,nik,tempat_lahir,tanggal_lahir,jenis_kelamin,alamat,kelompok,status,catatan_admin,tanggal_kirim,is_arsip";
+export const registrationColumns = "id_pendaftaran,no_pendaftaran,id_user,id_periode,nama_lengkap,nik,tempat_lahir,tanggal_lahir,jenis_kelamin,alamat,kelompok,status,catatan_admin,tanggal_kirim,is_arsip,tanggal_arsip,persetujuan_data";
 export async function registrationForUser(id: number, user: SessionUser) {
   if (!Number.isSafeInteger(id) || id < 1 || user.peran === "kepala_sekolah") return null;
   let query = database().from("pendaftaran").select(registrationColumns).eq("id_pendaftaran", id);

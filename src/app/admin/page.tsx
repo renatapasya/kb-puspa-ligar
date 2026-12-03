@@ -7,9 +7,10 @@ export default async function Page() {
   const user = await requireUser(["admin"]);
   const { period, unavailable } = await publicData();
   return <><p className="eyebrow">PORTAL ADMIN PPDB</p><h1>Selamat datang, {user.nama_lengkap}</h1>
-    <p className="lead">Atur informasi sekolah, periode pendaftaran, dan akun petugas.</p>
+    <p className="lead">Kelola pendaftar, periksa dokumen, dan atur informasi PPDB.</p>
     {unavailable && <Alert>Layanan data belum dapat diakses. Coba muat ulang halaman.</Alert>}
-    <div className="dashboard-grid"><Card><Badge>{period ? "Pendaftaran dibuka" : "Tidak ada periode aktif"}</Badge>
+    <div className="dashboard-grid"><Card><h2>Data pendaftar</h2><p>Telusuri, periksa dokumen, ubah data, dan catat hasil verifikasi.</p><Link className="button" href="/admin/pendaftar">Kelola pendaftar</Link></Card>
+      <Card><Badge>{period ? "Pendaftaran dibuka" : "Tidak ada periode aktif"}</Badge>
       <h2>{period?.tahun_ajaran || "Periode pendaftaran"}</h2>
       {period && <p>{formatDate(period.tanggal_mulai)} – {formatDate(period.tanggal_akhir)}</p>}
       <Link href="/admin/periode" className="button">Kelola periode & informasi</Link></Card>

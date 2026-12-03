@@ -28,15 +28,18 @@ Ada konflik prioritas internal pada SRS: deskripsi NFR-01 di Tabel 6 memberi pri
 | /orang-tua | Orang Tua; dashboard, daftar/status ringkas, notifikasi |
 | /orang-tua/pendaftaran | Orang Tua; formulir baru saat periode aktif |
 | /orang-tua/status/[id] | Pemilik pendaftaran; detail, dokumen, riwayat, bukti |
-| /admin | Admin; ringkasan periode dan pintasan |
+| /admin | Admin; ringkasan periode dan pintasan ke kelola pendaftar |
+| /admin/pendaftar | Admin; cari/filter daftar pendaftar aktif atau arsip dengan pagination |
+| /admin/pendaftar/[id] | Admin; data, dokumen privat, riwayat, edit, ubah status, arsip/hapus |
+| /admin/pendaftar/tambah | Admin; input pendaftar langsung dengan unggah dokumen privat |
 | /admin/periode | Admin; kelola periode dan informasi |
 | /admin/akun | Admin; kelola akun internal |
 | /kepala-sekolah | Kepala Sekolah; halaman read-only sementara, belum ada laporan |
 | /api/sesi | Sesi aktif; GET pemeriksaan, POST same-origin untuk memperpanjang |
-| /api/dokumen/unggah | Orang Tua; validasi dan upload sementara |
+| /api/dokumen/unggah | Orang Tua/Admin; validasi dan upload sementara |
 | /api/dokumen/[id], /api/bukti/[id] | Pemilik/Admin; akses berkas privat, Kepala Sekolah ditolak |
 
-Belum ada route/aksi UI untuk daftar, pencarian, filter, perubahan status, edit, pendaftar langsung, arsip/hapus pendaftar, perbaikan orang tua, atau laporan. Sebagian aturan transisi dan pembersihan berkas sudah berada di SQL.
+Alur Admin tersedia setelah migrasi 005 diterapkan. Perbaikan/pengiriman ulang orang tua serta laporan Kepala Sekolah masih belum tersedia.
 
 ## Urutan migrasi
 
@@ -44,11 +47,12 @@ Belum ada route/aksi UI untuk daftar, pencarian, filter, perubahan status, edit,
 2. 202611260002_operasional.sql: sesi, rate limit, antrean pembersihan, reset password dan pengelolaan akun internal.
 3. 202611260003_transaksi.sql: kelompok usia, kirim pendaftaran, perubahan status, persiapan penghapusan serta bucket privat.
 4. 202611260004_pendaftaran_unggah.sql: metadata upload sementara, validasi status unggah, pengiriman yang memeriksa token upload, dan retry idempoten.
-5. scripts/seed-admin.mjs membuat Admin pertama dari environment; password tidak ditanam di SQL.
+5. 20261203182313_admin_applicant_management.sql: akses upload Admin, RPC pendaftar langsung/edit/status/arsip, dan pembatasan akses service_role.
+6. scripts/seed-admin.mjs membuat Admin pertama dari environment; password tidak ditanam di SQL.
 
 supabase/schema.sql hanya indeks daftar migrasi. Runner scripts/migrate.mjs menerapkan file urut nama, mengunci proses, mencatat checksum dan menolak perubahan pada migrasi yang sudah tercatat. Jangan mengubah isi file migrasi yang sudah diterapkan; buat migrasi baru.
 
-Penghapusan Storage dan PostgreSQL bukan satu transaksi bersama. RPC prepare/finish menyediakan pembersihan yang dapat dicoba ulang; aksi server harus menghapus objek Storage sebelum menuntaskan metadata. Mekanisme UI Admin penghapusan belum dibuat.
+Penghapusan Storage dan PostgreSQL bukan satu transaksi bersama. RPC prepare/finish menyediakan pembersihan yang dapat dicoba ulang; aksi server menghapus objek Storage sebelum menuntaskan metadata.
 
 ## Operasional dan celah
 
@@ -59,4 +63,4 @@ Penghapusan Storage dan PostgreSQL bukan satu transaksi bersama. RPC prepare/fin
 
 ## Fokus kerja berikutnya
 
-Tim memprioritaskan notifikasi email dan fitur Admin pendaftar. Email perubahan status bergantung pada aksi Admin yang aman untuk menyimpan transisi, riwayat dan notifikasi dashboard. Bangun titik transisi tersebut lalu sambungkan pengiriman email, dengan kegagalan email dicatat tanpa membatalkan perubahan status. Lanjutkan daftar/detail, cari/filter, edit, tambah pendaftar langsung, arsip/hapus, perbaikan orang tua, laporan, dan backup sesuai pemetaan SRS.
+Prioritas email, unggah dokumen, dan pengelolaan pendaftar Admin telah tersedia di kode. Sebelum digunakan pada aplikasi online, jalankan migrasi 005 dan lakukan UAT menggunakan data fiktif. Pekerjaan produk berikutnya adalah perbaikan/pengiriman ulang orang tua, laporan, status pada bukti PDF, dan backup sesuai pemetaan SRS.

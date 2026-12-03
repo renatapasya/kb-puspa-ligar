@@ -12,12 +12,12 @@ Dokumen ini mencocokkan kebutuhan pada SRS v1.1 Final dengan kode yang ada di re
 | FR-04 | Tersedia | Beranda publik memuat informasi sekolah, persyaratan, periode dan jadwal dari basis data. |
 | FR-05 | Tersedia | Admin dapat membuat/mengubah periode; validasi tanggal dan larangan periode bertumpang tindih diterapkan. |
 | FR-06 | Tersedia | Formulir orang tua memvalidasi NIK, data anak dan orang tua, persetujuan, serta kelompok sementara. Server menghitung kembali kelompok pada tanggal WIB saat pengiriman. |
-| FR-07 | Sebagian tersedia | Upload KK, akta dan foto memeriksa MIME, ekstensi, ukuran dan magic bytes; objek berada di bucket privat. Ringkasan menampilkan nama berkas, tetapi pratinjau isi berkas seperti yang disebut SRS belum ada. |
+| FR-07 | Sebagian tersedia | Upload KK, akta dan foto memeriksa MIME, ekstensi, ukuran dan magic bytes; objek berada di bucket privat. Orang tua dan Admin dapat membuka pratinjau/unduh berkas sesuai hak akses. |
 | FR-08 | Sebagian tersedia | Orang tua dapat melihat status, catatan dan riwayat milik sendiri. Formulir untuk memperbaiki data dan mengirim ulang belum dibuat. |
-| FR-09 | Sebagian tersedia | Database memiliki aturan transisi status dan riwayat. Layar serta aksi Admin untuk memeriksa dokumen, mengubah status dan mengirim notifikasi belum tersedia. Keputusan diterima/ditolak tetap berasal dari Kepala KB di luar sistem dan dicatat Admin. |
-| FR-10 | Sebagian tersedia | Skema dan beberapa fungsi SQL menyiapkan dasar transaksi/penghapusan. UI daftar/detail, pencarian NIK/nama/nomor, filter, edit, pengubahan kelompok, pendaftar langsung, arsip dan hapus belum dibuat. |
+| FR-09 | Tersedia dengan prasyarat migrasi | Admin dapat memeriksa/unduh dokumen, memajukan status, memberi catatan wajib untuk Perlu Perbaikan/Ditolak, melihat riwayat petugas, dan membuat notifikasi dashboard/email. Keputusan diterima/ditolak tetap berasal dari Kepala KB di luar sistem dan dicatat Admin. Email perubahan status aktif setelah migrasi Admin diterapkan. |
+| FR-10 | Sebagian besar tersedia | Daftar/detail, pencarian nomor/nama/NIK, filter status/kelompok/periode/arsip, edit data dan kelompok, pendaftar langsung, arsip setelah periode berakhir, serta hapus dengan konfirmasi tersedia. Pendaftar Diterima tidak dapat dihapus; pengelolaan penuh lintas alur perlu UAT. |
 | FR-11 | Sebagian tersedia | Bukti PDF dibuat sesudah pengiriman, dapat dibuat ulang saat diminta, dan diunduh pemilik. Isi PDF saat ini belum menampilkan status awal yang diwajibkan SRS. |
-| FR-12 | Sebagian tersedia | Notifikasi dashboard dibuat atomik dan email awal dicoba setelah pengiriman. Email untuk setiap perubahan status, termasuk catatan perbaikan/penolakan, belum terhubung. Keberhasilan email nyata belum diverifikasi. |
+| FR-12 | Sebagian besar tersedia | Notifikasi dashboard dibuat atomik; email awal dan email perubahan status dikirim melalui SMTP setelah transaksi. Kegagalan email dicatat tanpa membatalkan perubahan. Verifikasi layanan produksi tetap diperlukan. |
 | FR-13 | Belum tersedia | Laporan tabel, filter periode/status/kelompok, ringkasan dashboard, cetak/PDF, dan monitoring read-only Kepala Sekolah belum dibuat. |
 
 ## Kebutuhan non-fungsional
@@ -39,7 +39,7 @@ Dokumen ini mencocokkan kebutuhan pada SRS v1.1 Final dengan kode yang ada di re
 
 - Sistem tidak membuat keputusan penerimaan otomatis. Kepala KB memutuskan Diterima/Ditolak di luar aplikasi; Admin mencatat hasilnya.
 - Email reset dan email pendaftaran awal memakai SMTP. Pada pengiriman awal, kegagalan email tidak membatalkan transaksi; notifikasi dashboard tetap tersimpan dan status email dicatat.
-- Tabel notifikasi dan fungsi SQL perubahan status sudah tersedia sebagai fondasi, tetapi belum ada aksi Admin di aplikasi yang memanggil transisi tersebut. Karena itu email perubahan status juga belum terpicu.
+- Transisi Admin menulis status, riwayat petugas, dan notifikasi dashboard dalam satu transaksi; email dikirim setelah commit dan kegagalannya dicatat.
 - Perbaikan FR-08 perlu menggunakan status dan data yang sama; orang tua hanya boleh mengubah pendaftar miliknya sendiri, lalu status kembali ke Data Terkirim.
 - Unggahan sementara berlaku 60 menit. Formulir tidak menyimpan draf permanen; refresh atau menutup halaman menghapus isian lokal yang belum terkirim.
 - Dua periode dengan tahun awal yang sama dapat menghasilkan awalan nomor pendaftaran yang sama. Nomor unik global membuat benturan ditolak basis data; aturan ini masih perlu keputusan sebelum skenario tersebut digunakan.
@@ -47,9 +47,9 @@ Dokumen ini mencocokkan kebutuhan pada SRS v1.1 Final dengan kode yang ada di re
 
 ## Arah kerja sesuai fokus tim
 
-1. Siapkan SMTP untuk email reset dan pemberitahuan setelah pendaftaran; pastikan kegagalan email dicatat tanpa membatalkan transaksi.
-2. Stabilkan unggah dokumen milik orang tua dan perjelas pemilihan berkas; bucket tetap privat dengan pemeriksaan akses server.
-3. Bangun aksi dan UI Admin untuk daftar/detail serta pemeriksaan pendaftar dan transisi status, dengan catatan wajib untuk Perlu Perbaikan/Ditolak. Sambungkan perubahan status ke riwayat, notifikasi dashboard, dan email.
-4. Lanjutkan pengelolaan FR-10: cari/filter, edit, kelompok, pendaftar langsung, arsip, dan hapus terkonfirmasi; pendaftar Diterima hanya boleh diarsipkan. Setelah itu lanjutkan alur perbaikan/pengiriman ulang orang tua, laporan Admin/Kepala Sekolah, dan rencana backup NFR-07.
+1. Jalankan migrasi Admin baru setelah migrasi unggah yang sudah terpasang, lalu lakukan UAT end-to-end untuk verifikasi, status/email, edit, tambah langsung, arsip, dan hapus.
+2. Lanjutkan alur perbaikan/pengiriman ulang orang tua sesuai FR-08, termasuk hak akses dan validasi berkas.
+3. Lengkapi status awal di bukti PDF sesuai FR-11, lalu buat laporan Admin/Kepala Sekolah sesuai FR-13.
+4. Rancang pencadangan mingguan dan sebelum penutupan periode beserta bukti pemulihannya sesuai NFR-07.
 
 Email perubahan status memerlukan jalur Admin yang aman untuk mengubah status. Tabel ini mencatat urutan kerja tim; tidak mengubah prioritas kebutuhan pada SRS.

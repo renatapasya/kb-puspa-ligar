@@ -1,10 +1,10 @@
-# Pembaruan target presentasi: daftar dan unggah dokumen
+# Pembaruan fitur Admin pengelolaan pendaftar
 
 ## Cakupan yang diselesaikan
 
-M-01/M-02 tetap digunakan. Target diperluas atas keputusan tim: formulir anak dan orang tua/wali, kelompok usia sementara, unggah tiga dokumen privat, persetujuan, kirim atomik, nomor pendaftaran, status awal dan riwayat, dashboard orang tua, akses unduh berkas milik sendiri, bukti PDF dan notifikasi awal. Tidak ada pengambilan keputusan penerimaan otomatis.
+Fitur orang tua, periode, dan unggah dokumen tetap digunakan. Pembaruan ini menambahkan daftar/detail Admin, cari/filter, pratinjau/unduh berkas, edit data, ubah kelompok/status, riwayat petugas, notifikasi dashboard/email status, tambah pendaftar langsung, arsip, dan hapus terkonfirmasi. Tidak ada pengambilan keputusan penerimaan otomatis.
 
-M-04 verifikasi/mutasi Admin, perbaikan setelah catatan Admin, tambah pendaftar oleh Admin, arsip/hapus UI, dan M-06 laporan belum diimplementasikan dalam pembaruan ini. Tidak menyatakan enam modul telah selesai. Email perubahan status lanjutan menunggu implementasi alur verifikasi.
+Perbaikan/pengiriman ulang oleh orang tua dan M-06 laporan belum diimplementasikan. NFR-07 backup terjadwal juga masih menjadi pekerjaan tersisa. Pendaftar Diterima tidak dapat dihapus dan hanya boleh diarsipkan.
 
 ## Pasang pada proyek yang SUDAH berhasil menjalankan Tahap 1
 
@@ -12,11 +12,12 @@ M-04 verifikasi/mutasi Admin, perbaikan setelah catatan Admin, tambah pendaftar 
 2. Cadangkan folder src ke lokasi **di luar folder proyek**, misalnya Documents/backup-ppdb. Jika sebelumnya ada cadangan-src di dalam proyek, pindahkan ke luar agar tidak ikut lint/build TypeScript.
 3. Ekstrak ZIP pembaruan di tempat terpisah. Salin folder src, supabase, docs, scripts dan tests dari paket ke folder proyek aktif yang berisi package.json. Gabungkan folder dan pilih Replace files jika diminta. Jangan menghapus src lama, jangan menempel ke dalam src hingga menjadi src/src.
 4. Pertahankan .env.local milikmu. Paket tidak berisi kredensial. Setelah memperbarui source, jalankan npm ci untuk memasang dependensi SMTP yang baru; seed Admin tidak perlu dijalankan ulang.
-5. Buka Supabase → SQL Editor → New query. Di VS Code buka **supabase/migrations/202611260004_pendaftaran_unggah.sql**. Salin SELURUH isinya, tempel di query baru, lalu Run sekali. Harus muncul Success. No rows returned.
-6. Jangan menjalankan ulang migrasi 001–003. Karena migrasi awal kamu dilakukan melalui SQL Editor, jangan memakai db:migrate pada proyek ini tanpa merekonsiliasi log migrasinya.
-7. Jalankan npm.cmd run dev. Buka http://localhost:3000, lalu Ctrl+Shift+R. Login ulang jika sesi berakhir.
-8. Masuk Admin, atur periode uji yang mencakup tanggal demo. Periode Januari 2027 yang sebelumnya dibuat BELUM aktif pada November 2026. Gunakan periode pengujian fiktif yang tidak bertumpang tindih dengan jadwal sekolah; jangan mengubah jadwal resmi hanya untuk menyembunyikan batas periode.
-9. Keluar dari akun Admin. Klik Daftar/Registrasi dan buat akun Orang Tua menggunakan identitas fiktif. Masuk sebagai Orang Tua, pilih Isi formulir pendaftaran.
+5. Pastikan migrasi **202611260004_pendaftaran_unggah.sql** sudah berhasil dijalankan pada proyek ini. Jalankan hanya bila belum pernah diterapkan.
+6. Buka Supabase → SQL Editor → New query. Di VS Code buka **supabase/migrations/20261203182313_admin_applicant_management.sql**. Salin seluruh isinya, tempel, lalu Run sekali. Keberhasilan migrasi ini menambahkan RPC Admin dan memperbolehkan Admin memakai alur unggah privat. Jangan menjalankannya dua kali.
+7. Jangan menjalankan ulang migrasi 001–004. Karena migrasi lama dipasang melalui SQL Editor, jangan memakai db:migrate pada proyek ini tanpa merekonsiliasi log migrasinya.
+8. Jalankan npm.cmd run dev. Buka http://localhost:3000, lalu Ctrl+Shift+R. Login ulang jika sesi berakhir.
+9. Masuk Admin → Kelola pendaftar. Uji cari/filter, detail dan pratinjau dokumen, edit, transisi status beserta catatan, lalu konfirmasi email di alamat akun orang tua.
+10. Gunakan pendaftar uji fiktif untuk menguji tambah langsung dan hapus. Uji arsip hanya setelah periode berakhir; pendaftar Diterima tidak dapat dihapus.
 
 ## Contoh data demo fiktif
 
@@ -88,6 +89,12 @@ Seluruh tes database memakai PostgreSQL PGlite sementara di memori, bukan Supaba
 | Jaringan/storage gagal | Pesan aman; isian tidak hilang; bisa unggah ulang |
 | Belum menyetujui penggunaan data | Tombol kirim nonaktif; payload palsu ditolak server |
 | Periode habis saat formulir terisi | Pengiriman akhir ditolak: pendaftaran telah ditutup |
+| Admin mencari dengan nama, NIK, atau nomor serta menggabungkan filter | Daftar menampilkan hanya data yang cocok dan pagination menjaga filter |
+| Admin membuka detail lalu pratinjau dan unduh dokumen | Berkas privat terbuka untuk Admin yang aktif; akun Kepala Sekolah ditolak |
+| Admin mengubah data/kelompok dan status | Perubahan tersimpan; catatan wajib untuk Perlu Perbaikan/Ditolak; riwayat mencatat petugas |
+| Status berubah untuk pendaftar dengan akun orang tua | Notifikasi dashboard tersimpan dan email status dikirim melalui SMTP; kegagalan email tidak membatalkan status |
+| Admin mencatat pendaftar langsung | Tiga unggahan tervalidasi tersimpan, persetujuan tercatat, dan pendaftar tampil di daftar |
+| Admin mengarsipkan setelah periode berakhir atau mencoba menghapus Diterima | Arsip hanya tersedia setelah tanggal akhir; data Diterima ditolak untuk penghapusan |
 | Klik kirim dua kali/retry setelah respons hilang | Maksimal satu pendaftaran; tidak ada anak/ortu/dokumen yatim |
 | Buka ID/status/berkas dari akun Orang Tua lain | Data tidak ditampilkan; API unduh 404 |
 | Kepala Sekolah membuka berkas atau unggah | Ditolak 403 |

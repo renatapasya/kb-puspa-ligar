@@ -14,7 +14,7 @@ create table storage.buckets(id text primary key,name text,public boolean,file_s
 create table storage.objects(id integer generated always as identity,name text,bucket_id text);
 `);
 const root=fileURLToPath(new URL('../', import.meta.url)).replace(/[\\/]$/, '');
-for(const name of ['202611260001_schema.sql','202611260002_operasional.sql','202611260003_transaksi.sql','202611260004_pendaftaran_unggah.sql']) {
+for(const name of (await fs.readdir(root+'/supabase/migrations')).filter(name=>name.endsWith('.sql')).sort()) {
  await db.exec(await fs.readFile(root+'/supabase/migrations/'+name,'utf8'));
  console.log('migration OK',name);
 }
@@ -74,10 +74,33 @@ await db.exec("select change_registration_status(1,1,'Perlu Perbaikan','Perbaiki
 await rejects('admin kirim ulang',()=>db.exec("select change_registration_status(1,1,'Data Terkirim',null)"));
 await db.exec("select change_registration_status(2,1,'Data Terkirim',null); select change_registration_status(1,1,'Sedang Diverifikasi',null); select change_registration_status(1,1,'Diterima',null)");
 await rejects('hapus diterima',()=>db.exec("select prepare_registration_delete(1,1)"));
+const directUploads=['00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000012','00000000-0000-4000-8000-000000000013'];
+for(const [i,id] of directUploads.entries()) {
+ const kind=['kartu_keluarga','akta_kelahiran','pas_foto'][i],mime=i===2?'image/jpeg':'application/pdf';
+ const path=(await db.query('select reserve_document_upload(1,$1,$2::jenis_dokumen,$3,$4,$5) path',[id,kind,'dokumen-uji',mime,100])).rows[0].path;
+ await db.query("insert into storage.objects(name,bucket_id) values($1,'berkas-privat')",[path]);
+ await ok('unggah langsung Admin '+kind,`select complete_document_upload(1,'${id}'::uuid) ok`,[{ok:true}]);
+}
+const directChild={...kid,nama_lengkap:'Anak Langsung Fiktif',nik:'9988776655443322',tanggal_lahir:'2021-01-01'};
+const directId=(await db.query('select admin_submit_with_uploads(1,1,$1::jsonb,$2::jsonb,$3::uuid[],true) id',[JSON.stringify(directChild),JSON.stringify(parent),directUploads])).rows[0].id;
+await ok('pendaftar langsung mencatat Admin',`select id_user,id_penginput,persetujuan_data from pendaftaran where id_pendaftaran=${directId}`,[{id_user:null,id_penginput:1,persetujuan_data:true}]);
+await db.query('select admin_update_registration(1,$1,$2::jsonb,$3::jsonb,$4::kelompok_usia)',[directId,JSON.stringify({...directChild,nama_lengkap:'Anak Diperbarui Fiktif'}),JSON.stringify(parent),'B']);
+await ok('Admin mengubah data dan kelompok',`select nama_lengkap,kelompok from pendaftaran where id_pendaftaran=${directId}`,[{nama_lengkap:'Anak Diperbarui Fiktif',kelompok:'B'}]);
+await rejects('orang tua tidak dapat memakai RPC edit Admin',()=>db.query('select admin_update_registration(2,$1,$2::jsonb,$3::jsonb,null)',[directId,JSON.stringify(directChild),JSON.stringify(parent)]));
+const parentDocs=docs.map((doc,index)=>({...doc,path_berkas:`status-test/${index}.jpg`}));
+const parentId=(await db.query(q,[2,1,JSON.stringify({...kid,nik:'1122334455667788'}),JSON.stringify(parent),JSON.stringify(parentDocs)])).rows[0].id;
+await db.query("select admin_change_registration_status(1,$1,'Sedang Diverifikasi',null)",[parentId]);
+const statusNotice=(await db.query("select admin_change_registration_status(1,$1,'Ditolak','Dokumen perlu ditinjau') id",[parentId])).rows[0].id;
+await ok('status Admin membuat riwayat dan notifikasi',`select p.status,r.id_petugas,n.id_user,n.isi from pendaftaran p join riwayat_status r using(id_pendaftaran) join notifikasi n using(id_pendaftaran) where p.id_pendaftaran=${parentId} and r.status_baru='Ditolak' and n.id_notifikasi=${statusNotice}`,[{status:'Ditolak',id_petugas:1,id_user:2,isi:'Ditolak — Dokumen perlu ditinjau'}]);
+await db.exec('update periode_pendaftaran set tanggal_akhir=current_date-1 where id_periode=1');
+await db.query('select admin_archive_registration(1,$1)',[directId]);
+await ok('arsip setelah periode selesai',`select is_arsip from pendaftaran where id_pendaftaran=${directId}`,[{is_arsip:true}]);
+await rejects('data arsip hanya dapat dilihat',()=>db.query('select admin_update_registration(1,$1,$2::jsonb,$3::jsonb,null)',[directId,JSON.stringify(directChild),JSON.stringify(parent)]));
 await db.exec("insert into password_reset_tokens(id_user,token,kedaluwarsa_pada) values(2,repeat('a',64),now()+interval '1 hour')");
 await ok('reset token valid',"select reset_password_atomic(repeat('a',64),'newhash') ok",[{ok:true}]);
 await ok('reset token sekali pakai',"select reset_password_atomic(repeat('a',64),'newhash') ok",[{ok:false}]);
 await rejects('anon RPC terlarang',()=>db.exec("set role anon; select consume_rate_limit('anon',1,900)"));
+await rejects('anon tidak dapat memakai RPC Admin',()=>db.exec(`set role anon; select admin_archive_registration(1,${directId})`));
 await db.exec('reset role');
 console.log('TOTAL',count,'pemeriksaan berhasil');
 await db.close();

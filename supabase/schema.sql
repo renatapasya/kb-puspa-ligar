@@ -4,4 +4,5 @@
 -- 202611260002_operasional.sql
 -- 202611260003_transaksi.sql
 -- 202611260004_pendaftaran_unggah.sql
+-- 20261203182313_admin_applicant_management.sql
 -- Petunjuk konfigurasi dan seed Admin: README.md.

@@ -4,7 +4,7 @@ export interface RegistrationRow {
   id_pendaftaran: number; no_pendaftaran: string; id_user: number | null; id_periode: number;
   nama_lengkap: string; nik: string; tempat_lahir: string; tanggal_lahir: string;
   jenis_kelamin: "L" | "P"; alamat: string; kelompok: "A" | "B" | null;
-  status: RegistrationStatusLabel; catatan_admin: string | null; tanggal_kirim: string; is_arsip: boolean;
+  status: RegistrationStatusLabel; catatan_admin: string | null; tanggal_kirim: string; is_arsip: boolean; tanggal_arsip: string | null; persetujuan_data: boolean;
 }
 export interface ParentRow {
   nama_ayah: string; nama_ibu: string; pekerjaan_ayah: string | null; pekerjaan_ibu: string | null;

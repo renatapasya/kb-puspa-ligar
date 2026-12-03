@@ -6,7 +6,7 @@ import { SessionMonitor } from "@/components/session-monitor";
 import type { SessionUser } from "@/types/domain";
 const menus = {
   orang_tua: [["Dashboard", "/orang-tua"], ["Formulir pendaftaran", "/orang-tua/pendaftaran"]],
-  admin: [["Dashboard", "/admin"], ["Periode & informasi", "/admin/periode"], ["Kelola akun internal", "/admin/akun"]],
+  admin: [["Dashboard", "/admin"], ["Kelola pendaftar", "/admin/pendaftar"], ["Periode & informasi", "/admin/periode"], ["Kelola akun internal", "/admin/akun"]],
   kepala_sekolah: [["Dashboard Kepala Sekolah", "/kepala-sekolah"]],
 };
 export function Shell({ user, children }: { user: SessionUser; children: ReactNode }) {
