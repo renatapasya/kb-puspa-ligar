@@ -10,13 +10,13 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 function fail(message: string, status = 400) { return NextResponse.json({ message }, { status }); }
 export async function POST(request: NextRequest) {
-  try { await requireSameOrigin(); } catch { return fail("Akses ditolak.", 403); }
+  try { await requireSameOrigin(request); } catch { return fail("Permintaan unggah tidak berasal dari alamat aplikasi ini.", 403); }
   let userId: number | undefined;
   let uploadId: string | undefined;
   try {
     const session = await currentSession(true);
     if (!session) return fail("Sesi berakhir. Masuk kembali sebelum mengunggah.", 401);
-    if (session.user.peran !== "orang_tua") return fail("Akses ditolak.", 403);
+    if (session.user.peran !== "orang_tua") return fail("Akun ini tidak memiliki hak untuk mengunggah dokumen pendaftaran.", 403);
     userId = session.user.id_user;
     if (!await consumeLimit("upload", String(userId), 30, 900)) return fail("Terlalu banyak unggahan. Coba kembali nanti.", 429);
     // Batas multipart satu berkas, di bawah batas request Vercel 4,5 MB.

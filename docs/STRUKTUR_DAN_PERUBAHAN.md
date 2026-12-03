@@ -1,3 +1,4 @@
+> Catatan historis Tahap 1. Tabel di bawah tetap merekam paket awal dan bukan inventaris repo saat ini. Perluasan berikutnya tercatat di docs/DAFTAR_FILE_PEMBARUAN.md; status SRS terkini ada di docs/STATUS_IMPLEMENTASI_SRS.md.
 # Struktur dan daftar perubahan Tahap 1
 
 Semua path relatif terhadap folder yang berisi package.json. Folder src/actions, src/services, src/lib, src/components, src/emails, src/types, supabase/migrations, scripts dan tests sesuai kebutuhan tahap ini. src/proxy.ts adalah entry point Next.js 16.

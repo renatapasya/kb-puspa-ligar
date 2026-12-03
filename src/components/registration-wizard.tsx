@@ -118,11 +118,18 @@ export function RegistrationWizard({ period, today, phone }: { period: Period; t
       </Card><Button type="submit" disabled={!nikValid}>Lanjut ke unggah dokumen</Button>
     </form>}
     {step === 2 && <><Card><h2>Unggah dokumen persyaratan</h2><p>Unggah berkas satu per satu. Dokumen disimpan privat dan hanya dapat diakses oleh pemilik pendaftaran serta Admin.</p>
-      {documentKinds.map(kind => <div className="upload-item" key={kind}><label htmlFor={kind}><strong>{documentLabels[kind]} *</strong></label>
-        <p className="muted">{kind === "pas_foto" ? "JPG/PNG, maksimal 1 MB." : "PDF/JPG, maksimal 2 MB."}</p>
-        <input id={kind} type="file" accept={kind === "pas_foto" ? ".jpg,.jpeg,.png" : ".pdf,.jpg,.jpeg"} disabled={Boolean(busy)}
+      {documentKinds.map(kind => <div className="upload-item" key={kind}><strong className="upload-title">{documentLabels[kind]} *</strong>
+        <p className="muted" id={`${kind}-hint`}>{kind === "pas_foto" ? "JPG/PNG, maksimal 1 MB." : "PDF/JPG, maksimal 2 MB."}</p>
+        <div className="upload-controls">
+        <input className="upload-input" id={kind} type="file" aria-label={`Berkas ${documentLabels[kind]}`} aria-describedby={`${kind}-hint ${kind}-status`} accept={kind === "pas_foto" ? ".jpg,.jpeg,.png" : ".pdf,.jpg,.jpeg"} disabled={Boolean(busy)}
           onChange={e => void chooseFile(kind, e.target.files?.[0])} />
-        <p className="muted">{uploads[kind] ? "Berhasil diunggah: " + uploads[kind]!.name : files[kind] ? "Dipilih: " + files[kind]!.name : "Belum ada berkas dipilih."}</p>
+        <label className="upload-picker button secondary" htmlFor={kind} aria-disabled={Boolean(busy)} onClick={e => { if (busy) e.preventDefault(); }}>
+          {files[kind] ? "Ganti berkas" : "Pilih berkas"}
+        </label>
+        </div>
+        <p className={`upload-file-name${uploads[kind] ? " is-uploaded" : ""}`} id={`${kind}-status`} role="status">
+          {uploads[kind] ? `Berhasil diunggah: ${uploads[kind]!.name}` : files[kind] ? `Dipilih: ${files[kind]!.name}` : "Belum ada berkas dipilih."}
+        </p>
         <Button type="button" className="secondary" disabled={!files[kind] || Boolean(busy)} onClick={() => void uploadFile(kind)}>{busy === kind ? "Mengunggah…" : uploads[kind] ? "Unggah ulang" : "Unggah " + documentLabels[kind]}</Button>
       </div>)}
       <p className="muted">Unggahan sementara berlaku 60 menit. Jika melewati waktu tersebut, unggah ulang sebelum mengirim.</p>

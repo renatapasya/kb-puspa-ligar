@@ -11,7 +11,7 @@
 | Transaksi metadata unggah dan pengiriman | 26 lulus |
 | Browser Chromium, alur registrasi sampai kirim/unduh | 26 lulus |
 
-Pengujian browser menggunakan server Next.js produksi dengan PostgreSQL PGlite serta adaptor REST/Storage lokal. Uji tidak memakai akun Supabase/Resend sekolah dan bukan bukti koneksi layanan asli. Tidak memakai data anak nyata. Uji koneksi paralel sesungguhnya dan uji manual di laptop tim tetap diperlukan.
+Pengujian browser menggunakan server Next.js produksi dengan PostgreSQL PGlite serta adaptor REST/Storage lokal. Uji tidak memakai akun Supabase atau server SMTP sekolah dan bukan bukti koneksi layanan asli. Tidak memakai data anak nyata. Uji koneksi paralel sesungguhnya dan uji manual di laptop tim tetap diperlukan.
 
 Alur browser yang lolos: registrasi baru/email lowercase/bcrypt, klik menu Admin, login Orang Tua baru, periode aktif, CSRF upload lintas origin ditolak, data wajib, kelompok otomatis, perpanjang sesi tanpa kehilangan isian, kembali antar-langkah, upload gagal/retry, tiga dokumen tanpa draf permanen, persetujuan wajib, kirim atomik, NIK nol awal/status/kelompok tersimpan, optional null, email gagal tidak membatalkan, bukti PDF valid, unduh privat, status dan formulir 360 px setelah data termuat, IDOR dokumen/bukti/halaman, larangan Kepala mengakses berkas, dan penolakan periode tutup. Tidak ada error JavaScript browser dalam pengujian tersebut.
 

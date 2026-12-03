@@ -1,3 +1,4 @@
+> Arsip snapshot saat alur pendaftaran dan unggah ditambahkan. Kode aktif dapat berubah setelah snapshot ini. Gunakan src/ dan supabase/migrations/ sebagai sumber terkini; status fitur ada di docs/STATUS_IMPLEMENTASI_SRS.md.
 # Kode lengkap versi pendaftaran dan unggah
 
 Snapshot kode akhir setelah perluasan target. Path tercantum di atas setiap blok. Aset biner dan package-lock.json tidak dicetak; paket asli/dependensi tidak berubah. Nilai .env.local tidak disertakan.

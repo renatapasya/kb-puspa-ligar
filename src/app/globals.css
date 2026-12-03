@@ -166,8 +166,14 @@ dialog::backdrop { background: rgb(12 22 52 / 55%); }
 .registration-stepper li span { border-radius: 50%; min-width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; background: #edf0fc; }
 .registration-stepper [aria-current="step"] { border-color: #265bd8; color: #18296b; font-weight: bold; }
 .upload-item { border-bottom: 1px solid #e6e9f3; padding: 20px 0; }
-.upload-item input { display: block; max-width: 100%; margin: 12px 0; min-height: 44px; }
-.upload-item p { overflow-wrap: anywhere; }
+.upload-title { display: block; margin-bottom: 5px; color: #18296b; }
+.upload-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.upload-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.upload-picker { margin: 0 0 12px; }
+.upload-input:focus-visible + .upload-picker { outline: 3px solid #d5a800; outline-offset: 4px; }
+.upload-picker[aria-disabled="true"] { cursor: not-allowed; opacity: .65; }
+.upload-file-name { overflow-wrap: anywhere; margin: 0 0 12px; padding: 10px 12px; border: 1px dashed #aeb9d6; border-radius: 7px; color: #53617e; background: #f8f9fd; }
+.upload-file-name.is-uploaded { border-style: solid; border-color: #a2d3b5; color: #16522e; background: #e9f7ee; }
 .consent { display: flex; gap: 12px; margin: 24px 0; align-items: flex-start; }
 .consent input { margin-top: 5px; min-width: 20px; height: 20px; }
 .status-history { padding-left: 22px; }

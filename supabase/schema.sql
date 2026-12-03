@@ -1,3 +1,7 @@
--- Skema otoritatif berada pada supabase/migrations, dijalankan berurutan.
--- 202611260001_schema.sql, 202611260002_operasional.sql, 202611260003_transaksi.sql.
--- Lihat docs/TAHAP_1.md untuk instalasi dan seed Admin.
+-- Indeks dokumentasi skema. Bukan dump skema untuk dijalankan secara terpisah.
+-- Sumber SQL otoritatif ada di supabase/migrations, jalankan berurutan:
+-- 202611260001_schema.sql
+-- 202611260002_operasional.sql
+-- 202611260003_transaksi.sql
+-- 202611260004_pendaftaran_unggah.sql
+-- Petunjuk konfigurasi dan seed Admin: README.md.

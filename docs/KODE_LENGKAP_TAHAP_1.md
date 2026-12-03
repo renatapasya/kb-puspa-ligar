@@ -1,3 +1,4 @@
+> Arsip snapshot Tahap 1. Kode aktif dapat berubah setelah snapshot ini. Gunakan src/ dan supabase/migrations/ sebagai sumber terkini; status fitur ada di docs/STATUS_IMPLEMENTASI_SRS.md.
 # Kode lengkap Tahap 1
 
 File ini memuat kode sumber lengkap per file. package-lock.json disertakan utuh di paket proyek; aset biner berada di public/. Dokumentasi panduan berada di docs/. Tidak mencantumkan node_modules, hasil build, atau rahasia.

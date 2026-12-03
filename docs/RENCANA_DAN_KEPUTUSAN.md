@@ -1,54 +1,62 @@
-# Rencana dan keputusan Tahap 1
+# Rencana dan keputusan implementasi terhadap SRS v1.1
 
-## Sumber acuan
+## Acuan bisnis
 
-Aturan bisnis mengikuti spesifikasi SDD final yang disalin dalam instruksi pengguna. Konflik visual mengikuti SDD final. Tidak mengklaim mencocokkan ulang dokumen SDD asli yang tidak disertakan dalam paket sumber ini. Desain mengikuti referensi Figma/PDF dan aset yang diberikan; data sekolah diisi melalui pengaturan, tanpa mengarang kontak, persyaratan atau jadwal.
+SRS v1.1 Final milik Kelompok 6 menjadi acuan kebutuhan bisnis. Pemetaan tiap FR dan NFR terhadap kode aktual ada di docs/STATUS_IMPLEMENTASI_SRS.md. Repo tidak memuat SDD final terverifikasi, sehingga acuan bisnis yang tersedia saat ini adalah SRS v1.1 Final. Keputusan teknis yang belum dikonfirmasi tidak boleh diperlakukan sebagai perubahan kebutuhan klien.
 
-## Keputusan dan batasan
+Ada konflik prioritas internal pada SRS: deskripsi NFR-01 di Tabel 6 memberi prioritas Must, tetapi riwayat revisi v1.1 dan Tabel 19 menyebut Should. Tunda keputusan prioritas sampai tim/klien menyelaraskan dokumen sumber.
 
-- Repository yang diberikan memakai Next.js 16.4.6. Entry point pengganti middleware bernama src/proxy.ts. Pemeriksaan JWT, sesi database, peran dan periode tetap dijalankan di server. Jangan menambahkan middleware.ts bersamaan dengan proxy.ts.
-- Sepuluh tabel bisnis berada di public. Tabel sesi, pembatasan percobaan, antrean penghapusan Storage serta log migrasi berada di app_private sebagai infrastruktur teknis yang telah disetujui. Tidak memakai Supabase Auth.
-- Cookie JWT hanya memuat identitas sesi acak; status aktif, peran, last_seen dan revokasi diperiksa ke database pada setiap akses terlindungi/aksi. Cookie berlaku paling lama sehari dan diperbarui saat aktivitas. Batas server **15 menit tidak aktif** tetap berlaku walaupun cookie belum kedaluwarsa. Tidak ada remember me yang melewati batas ini.
-- Aktivitas pointer/keyboard tepercaya saat tab terlihat mengirim POST sesi paling sering setiap 30 detik. Pemeriksaan GET, render halaman, proxy, polling dan tab latar belakang tidak memperpanjang sesi. Jam server menjadi sumber validitas; penghitung browser hanya peringatan.
-- Reset berlaku 60 menit, sekali pakai. Token acak dikirim pada fragmen tautan, dibersihkan dari address bar saat halaman dibuka, disimpan sebagai SHA-256 di database. Password baru mencabut seluruh sesi pengguna. Respon permintaan selalu generik, termasuk jika email gagal.
-- Pembatasan login tersimpan di database agar konsisten pada beberapa instance serverless. IP di Vercel diambil dari header tepercaya Vercel. Di lokal seluruh permintaan memakai kelompok local; jangan menilai kapasitas produksi dari kuota pengujian lokal.
-- Warna terkonfirmasi: #18296B, #F9F9FF, #FFFFFF. Warna aksen diselaraskan dengan referensi visual. Font Figma belum teridentifikasi; font sistem Arial sementara ditandai pada stylesheet. Radius dan jarak disesuaikan secara visual, belum dapat diklaim identik piksel. Pada layar kecil padding sidebar desktop tidak dipaksakan.
-- Registrasi akun tetap tersedia di luar periode; pengiriman formulir baru wajib mengikuti periode. Halaman formulir dan pengecekan pengiriman akhir dikerjakan Tahap 2. SQL pengiriman sudah memeriksa ulang periode di dalam transaksi.
-- Nama ayah dan ibu tetap wajib sesuai SDD. Kasus hanya wali memerlukan keputusan tim dan klien; sistem tidak mengisi nama rekaan.
-- Dua periode tidak boleh bertumpang tindih. Nomor diserialkan dengan lock baris periode dan constraint unik. Format nomor memakai tahun awal periode; dua periode berbeda dengan tahun awal yang sama berpotensi menghasilkan nomor identik karena nomor juga unik global. Saat ini database akan menolak nomor bentrok secara aman. Tim perlu memastikan satu periode per tahun awal atau menentukan revisi SDD sebelum skenario tersebut digunakan.
-- Nomor max+1 dapat memakai ulang nomor tertinggi jika baris tertinggi telah dihapus. Ini mengikuti rumus SDD; bila nomor harus tidak pernah dipakai ulang, diperlukan keputusan perubahan aturan.
-- Data arsip dan notifikasi perubahan status, bukti, laporan serta akses berkas UI diselesaikan pada tahap terkait. Fungsi database tidak otomatis mengirim email/PDF.
+## Arsitektur dan keamanan
 
-## Route dan peran
+- Proyek memakai Next.js 16.4.6. src/proxy.ts adalah entry point proxy Next.js 16; pemeriksaan sesi, peran dan periode juga dilakukan pada server. Jangan menambahkan middleware.ts bersamaan dengan proxy.ts.
+- Autentikasi menggunakan tabel users dan bcrypt, bukan Supabase Auth. Sepuluh tabel bisnis berada di public. Sesi, pembatasan percobaan, antrean penghapusan dan metadata upload sementara berada di app_private.
+- Cookie berisi identitas sesi acak. Validitas, status akun, peran, aktivitas dan revokasi diperiksa ke database. Batas sesi server 15 menit tanpa aktivitas tetap berlaku walau cookie belum kedaluwarsa.
+- Hanya aktivitas pointer/keyboard tepercaya saat tab terlihat yang memperpanjang sesi, paling sering setiap 30 detik. Polling GET tidak memperpanjangnya.
+- Reset password memakai token acak sekali pakai, berlaku 60 menit. Token mentah dikirim di fragmen tautan dan disimpan sebagai SHA-256 di basis data; password baru mencabut semua sesi pengguna.
+- Pembatasan login tersimpan di database. Di Vercel alamat klien diambil dari header Vercel tepercaya; di lokal semua permintaan berbagi kelompok local.
+- Bucket berkas bernama berkas-privat tidak publik. Unduhan melalui signed URL 60 detik setelah pengecekan sesi, peran dan kepemilikan. Kepala Sekolah ditolak dari endpoint berkas.
+- Pemeriksaan MIME, ekstensi, ukuran dan magic bytes tidak membuktikan pemindaian antivirus.
+- Data ayah dan ibu wajib sesuai SRS/formulir saat ini; kolom wali bersifat opsional. Aplikasi tidak mengarang data untuk keluarga yang hanya memiliki wali.
+- Data sekolah, kontak, persyaratan dan jadwal diisi Admin. Nilai demonstrasi tidak boleh dianggap sebagai informasi sekolah resmi.
 
-| Route | Akses | Tahap |
-|---|---|---|
-| / | Umum | 1 |
-| /registrasi, /login, /lupa-password, /atur-ulang-password | Umum | 1 |
-| /orang-tua | Orang Tua/Wali | 1, ringkasan diperluas Tahap 2–3 |
-| /admin | Admin | 1, ringkasan diperluas Tahap 2–3 |
-| /admin/periode | Admin, tab periode/informasi | 1 |
-| /admin/akun | Admin | 1 |
-| /kepala-sekolah | Kepala Sekolah, hanya baca | 1, monitoring Tahap 3 |
-| /api/sesi | Sesi aktif, POST same-origin | 1 |
-| Formulir, dokumen, status, pendaftar, verifikasi | Peran/kepemilikan sesuai SDD | 2 |
-| Bukti, unduh privat, laporan, notifikasi status | Peran/kepemilikan sesuai SDD | 3 |
+## Cakupan route saat ini
 
-Kepala Sekolah boleh membaca laporan sesuai SDD pada Tahap 3; tidak diberi akses mutasi maupun berkas unggahan.
+| Route | Akses dan status |
+|---|---|
+| / | Publik; informasi sekolah dan periode |
+| /registrasi, /login, /lupa-password, /atur-ulang-password | Publik; akun, login, dan reset |
+| /orang-tua | Orang Tua; dashboard, daftar/status ringkas, notifikasi |
+| /orang-tua/pendaftaran | Orang Tua; formulir baru saat periode aktif |
+| /orang-tua/status/[id] | Pemilik pendaftaran; detail, dokumen, riwayat, bukti |
+| /admin | Admin; ringkasan periode dan pintasan |
+| /admin/periode | Admin; kelola periode dan informasi |
+| /admin/akun | Admin; kelola akun internal |
+| /kepala-sekolah | Kepala Sekolah; halaman read-only sementara, belum ada laporan |
+| /api/sesi | Sesi aktif; GET pemeriksaan, POST same-origin untuk memperpanjang |
+| /api/dokumen/unggah | Orang Tua; validasi dan upload sementara |
+| /api/dokumen/[id], /api/bukti/[id] | Pemilik/Admin; akses berkas privat, Kepala Sekolah ditolak |
+
+Belum ada route/aksi UI untuk daftar, pencarian, filter, perubahan status, edit, pendaftar langsung, arsip/hapus pendaftar, perbaikan orang tua, atau laporan. Sebagian aturan transisi dan pembersihan berkas sudah berada di SQL.
 
 ## Urutan migrasi
 
-1. 202611260001_schema.sql: ekstensi, enum, sepuluh tabel, indeks, constraint, trigger dan RLS.
-2. 202611260002_operasional.sql: sesi, pembatasan percobaan, antrean penghapusan dan fungsi akun/reset.
-3. 202611260003_transaksi.sql: kelompok usia, pengiriman atomik, transisi status, penghapusan dua langkah dan bucket privat.
-4. scripts/seed-admin.mjs: validasi dan hash bcrypt Admin pertama dari environment. Akun seed tidak tertanam dalam SQL atau kode.
+1. 202611260001_schema.sql: ekstensi, enum, sepuluh tabel bisnis, indeks, constraint dan RLS.
+2. 202611260002_operasional.sql: sesi, rate limit, antrean pembersihan, reset password dan pengelolaan akun internal.
+3. 202611260003_transaksi.sql: kelompok usia, kirim pendaftaran, perubahan status, persiapan penghapusan serta bucket privat.
+4. 202611260004_pendaftaran_unggah.sql: metadata upload sementara, validasi status unggah, pengiriman yang memeriksa token upload, dan retry idempoten.
+5. scripts/seed-admin.mjs membuat Admin pertama dari environment; password tidak ditanam di SQL.
 
-Penghapusan berkas lintas PostgreSQL/Storage tidak dapat menjadi satu transaksi database. Fungsi prepare/finish menyediakan antrean agar dapat dicoba ulang; implementasi aksi Storage Tahap 2 harus menghapus semua objek sebelum finish. Selama antrean aktif mutasi pendaftaran diblokir.
+supabase/schema.sql hanya indeks daftar migrasi. Runner scripts/migrate.mjs menerapkan file urut nama, mengunci proses, mencatat checksum dan menolak perubahan pada migrasi yang sudah tercatat. Jangan mengubah isi file migrasi yang sudah diterapkan; buat migrasi baru.
 
-## Operasional
+Penghapusan Storage dan PostgreSQL bukan satu transaksi bersama. RPC prepare/finish menyediakan pembersihan yang dapat dicoba ulang; aksi server harus menghapus objek Storage sebelum menuntaskan metadata. Mekanisme UI Admin penghapusan belum dibuat.
 
-Tidak ada backup terjadwal. Admin melakukan ekspor data dan unduh berkas manual ke perangkat KB sesuai prosedur operasional Tahap 3. Periksa proyek Supabase sebelum periode dibuka, termasuk mengaktifkan kembali proyek jika dijeda. Jangan membuka bucket ke publik atau menambahkan policy anon/authenticated untuk tabel bisnis. Kunci service_role hanya berada di server.
+## Operasional dan celah
 
-## Versi
+- NFR-07 meminta backup basis data dan berkas sekurangnya mingguan dan sebelum periode ditutup. Repo belum menyediakan proses terjadwal atau bukti backup.
+- Supabase dan SMTP milik sekolah, pengiriman email sungguhan, HTTPS deployment, uptime, kompatibilitas Firefox/Edge dan koneksi paralel produksi belum diverifikasi.
+- Nomor pendaftaran menggunakan tahun awal periode serta urutan max+1 per periode. Dua periode pada tahun awal sama berpotensi bentrok di constraint unik global; nomor tertinggi yang dihapus dapat dipakai ulang. Konfirmasi aturan sebelum skenario tersebut digunakan.
+- Keputusan penerimaan tidak diotomatisasi. Admin mencatat keputusan Kepala KB.
 
-Versi tepat tercatat di package.json dan package-lock.json. Node 24; Next 16.4.6, React 19.3.1, TypeScript 6.0.3, Tailwind 4.3.5, Supabase JS 2.119.2, Zod 4.6.7, bcryptjs 3.0.3, jose 6.2.18, Resend 6.39.0. Paket utama mempertahankan repository sumber. pg dipakai runner migrasi; PGlite hanya pengujian lokal. Modul PDF memakai paket yang sudah ada dan dikerjakan Tahap 3.
+## Fokus kerja berikutnya
+
+Tim memprioritaskan notifikasi email dan fitur Admin pendaftar. Email perubahan status bergantung pada aksi Admin yang aman untuk menyimpan transisi, riwayat dan notifikasi dashboard. Bangun titik transisi tersebut lalu sambungkan pengiriman email, dengan kegagalan email dicatat tanpa membatalkan perubahan status. Lanjutkan daftar/detail, cari/filter, edit, tambah pendaftar langsung, arsip/hapus, perbaikan orang tua, laporan, dan backup sesuai pemetaan SRS.

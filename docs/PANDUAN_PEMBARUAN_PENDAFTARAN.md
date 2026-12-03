@@ -11,7 +11,7 @@ M-04 verifikasi/mutasi Admin, perbaikan setelah catatan Admin, tambah pendaftar 
 1. Hentikan server VS Code dengan Ctrl+C.
 2. Cadangkan folder src ke lokasi **di luar folder proyek**, misalnya Documents/backup-ppdb. Jika sebelumnya ada cadangan-src di dalam proyek, pindahkan ke luar agar tidak ikut lint/build TypeScript.
 3. Ekstrak ZIP pembaruan di tempat terpisah. Salin folder src, supabase, docs, scripts dan tests dari paket ke folder proyek aktif yang berisi package.json. Gabungkan folder dan pilih Replace files jika diminta. Jangan menghapus src lama, jangan menempel ke dalam src hingga menjadi src/src.
-4. Pertahankan .env.local milikmu. Paket tidak berisi kredensial. Tidak ada dependensi baru, sehingga tidak perlu mengulang npm ci dan seed Admin.
+4. Pertahankan .env.local milikmu. Paket tidak berisi kredensial. Setelah memperbarui source, jalankan npm ci untuk memasang dependensi SMTP yang baru; seed Admin tidak perlu dijalankan ulang.
 5. Buka Supabase → SQL Editor → New query. Di VS Code buka **supabase/migrations/202611260004_pendaftaran_unggah.sql**. Salin SELURUH isinya, tempel di query baru, lalu Run sekali. Harus muncul Success. No rows returned.
 6. Jangan menjalankan ulang migrasi 001–003. Karena migrasi awal kamu dilakukan melalui SQL Editor, jangan memakai db:migrate pada proyek ini tanpa merekonsiliasi log migrasinya.
 7. Jalankan npm.cmd run dev. Buka http://localhost:3000, lalu Ctrl+Shift+R. Login ulang jika sesi berakhir.
@@ -53,10 +53,10 @@ Untuk dua kotak pada slide: kiri screenshot langkah 1 dengan usia/kelompok, kana
 - Kelompok final dihitung database pada tanggal WIB setelah lock periode diperoleh. Pratinjau browser memakai tanggal WIB dari server saat halaman dibuka, dan selalu diberi label sementara.
 - Formulir hanya disimpan di memori halaman; kembali antar-langkah mempertahankan isian dan objek berkas. Refresh/menutup tab/navigasi keluar menghilangkan isian yang belum terkirim, sesuai tidak adanya draf permanen. Ada peringatan meninggalkan halaman. Tombol Tetap masuk memperpanjang sesi tanpa reload sehingga isian tidak hilang.
 - Semua route/aksi memeriksa sesi/peran. Unduh dokumen/bukti juga memeriksa pemilik; Kepala Sekolah ditolak. Signed URL berlaku 60 detik, bucket tidak publik.
-- Notifikasi dashboard dibuat di transaksi. Pengiriman email dan pembuatan PDF dijalankan setelah respons; kegagalan tidak membatalkan pendaftaran. Tombol unduh membuat ulang bukti yang belum tersedia. Resend yang belum dikonfigurasi dicatat sebagai status_email=gagal; pengguna tetap melihat notifikasi dashboard.
-- Saat ini RESEND_API_KEY dan EMAIL_FROM boleh kosong untuk uji alur lokal, tetapi email sungguhan memang belum dapat dikirim. Jangan mengklaim email aktif pada PPT sebelum menguji domain Resend dan alamat penerima yang diizinkan oleh akun.
+- Notifikasi dashboard dibuat di transaksi. Pengiriman email dan pembuatan PDF dijalankan setelah respons; kegagalan tidak membatalkan pendaftaran. Tombol unduh membuat ulang bukti yang belum tersedia. SMTP yang belum dikonfigurasi dicatat sebagai status_email=gagal; pengguna tetap melihat notifikasi dashboard.
+- Untuk email sungguhan, isi SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD, dan EMAIL_FROM di .env.local sesuai server SMTP yang digunakan. Email baru dinyatakan aktif setelah pengiriman berhasil diuji dengan akun pengirim dan alamat penerima yang dikuasai tim.
 - Navigasi menu tetap memakai dokumen penuh sesuai patch yang sudah berhasil pada laptop pengguna. Bukan diagnosis akhir penyebab navigasi client sebelumnya macet. Font/radius mengikuti token yang sudah ada; font Figma persis belum terkonfirmasi.
-- Header Origin diverifikasi bila ada; bila tidak ada, hanya Fetch Metadata same-origin dan host tepat sesuai APP_URL yang diterima. Cross-site/same-site tidak diterima. APP_URL harus sama dengan alamat browser, termasuk port.
+- Header Origin diverifikasi bila ada; bila tidak ada, hanya Fetch Metadata same-origin dan host request yang sama yang diterima. Cross-site/same-site tidak diterima. APP_URL dipakai untuk tautan, sedangkan pemeriksaan API mengikuti origin request yang sedang dituju.
 - Konfigurasi utama, versi paket dan .env.example tetap dari Tahap 1. Tidak mengganti framework, tidak memakai Supabase Auth atau file lokal untuk menyimpan unggahan.
 - Konflik penomoran periode pada dokumen keputusan sebelumnya tetap berlaku: dua periode berbeda dengan tahun awal sama dapat bertabrakan dengan nomor unik global. Jangan mengubah rumus SDD diam-diam; diperlukan keputusan tim sebelum memakai skenario tersebut.
 
@@ -72,7 +72,7 @@ node tests/uploads-db.mjs
 npm.cmd run build
 ```
 
-Seluruh tes database memakai PostgreSQL PGlite sementara di memori, bukan Supabase milik sekolah. Hasil browser lokal memakai adaptor REST/Storage pengujian. Integrasi pada akun Supabase tim, pengiriman Resend sungguhan, Chrome/Firefox/Edge di perangkat tim dan dua koneksi database sungguhan secara paralel tetap perlu diverifikasi.
+Seluruh tes database memakai PostgreSQL PGlite sementara di memori, bukan Supabase milik sekolah. Hasil browser lokal memakai adaptor REST/Storage pengujian. Integrasi pada akun Supabase tim, pengiriman SMTP sungguhan, Chrome/Firefox/Edge di perangkat tim dan dua koneksi database sungguhan secara paralel tetap perlu diverifikasi.
 
 ## Checklist manual sesudah pemasangan
 
@@ -91,7 +91,7 @@ Seluruh tes database memakai PostgreSQL PGlite sementara di memori, bukan Supaba
 | Klik kirim dua kali/retry setelah respons hilang | Maksimal satu pendaftaran; tidak ada anak/ortu/dokumen yatim |
 | Buka ID/status/berkas dari akun Orang Tua lain | Data tidak ditampilkan; API unduh 404 |
 | Kepala Sekolah membuka berkas atau unggah | Ditolak 403 |
-| Resend kosong/gagal | Data tetap berhasil; notifikasi dashboard tampil; kegagalan dicatat |
+| SMTP kosong/gagal | Data tetap berhasil; notifikasi dashboard tampil; kegagalan dicatat |
 | PDF awal gagal | Pendaftaran tetap ada; unduh mencoba membuat ulang |
 | Perpanjang sesi dengan Tetap masuk | Isian form tetap ada; polling tidak memperpanjang sesi |
 | Lebar 360 px | Formulir, stepper dan status dapat dibaca tanpa overflow halaman |

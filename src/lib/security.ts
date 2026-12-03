@@ -19,11 +19,14 @@ export async function requestAddress() {
   if (process.env.VERCEL) return h.get("x-vercel-forwarded-for")?.split(",")[0].trim() || "unknown";
   return "local";
 }
-export async function requireSameOrigin() {
+export async function requireSameOrigin(request?: Request) {
   const h = await headers();
-  const expected = process.env.APP_URL;
+  // API same-origin harus mengacu pada host request yang sedang dituju.
+  // APP_URL tetap menjadi fallback untuk pemanggil tanpa Request.
+  const expected = request?.url || process.env.APP_URL;
   if (!expected) throw new Error("Permintaan tidak diizinkan.");
-  const target = new URL(expected);
+  let target: URL;
+  try { target = new URL(expected); } catch { throw new Error("Permintaan tidak diizinkan."); }
   const origin = h.get("origin");
   if (origin) {
     if (origin !== target.origin) throw new Error("Permintaan tidak diizinkan.");
